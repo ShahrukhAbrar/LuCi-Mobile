@@ -44,7 +44,8 @@ class DashboardPreferences {
       enabledWiredInterfaces: Set<String>.from(
         json['enabledWiredInterfaces'] ?? [],
       ),
-      primaryThroughputInterface: json['primaryThroughputInterface'],
+      //primaryThroughputInterface: json['primaryThroughputInterface'],
+      primaryThroughputInterface: "eth0.1",
       showAllThroughput: json['showAllThroughput'] ?? true,
     );
   }

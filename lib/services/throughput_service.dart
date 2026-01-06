@@ -238,6 +238,7 @@ class ThroughputService {
     String key, {
     Set<String>? wanDeviceNames,
   }) {
+    print('WAN Device Names: $wanDeviceNames');
     if (networkData == null) return 0;
     num total = 0;
     networkData.forEach((devName, devData) {

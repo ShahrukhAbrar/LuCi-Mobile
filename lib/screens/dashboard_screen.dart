@@ -289,6 +289,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (!prefs.showAllThroughput && prefs.primaryThroughputInterface != null) {
       // Use specific interface throughput
       final interface = prefs.primaryThroughputInterface!;
+      //final interface = "eth0.1";
       rxHistory = appState.getRxHistoryForInterface(interface);
       txHistory = appState.getTxHistoryForInterface(interface);
       currentRxRate = appState.getCurrentRxRateForInterface(interface);

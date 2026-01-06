@@ -136,7 +136,11 @@ class AppState extends ChangeNotifier {
         await _secureStorageService.deleteValue(globalKey);
       }
     } catch (e, stack) {
-      Logger.exception('Failed migrating global dashboard preferences', e, stack);
+      Logger.exception(
+        'Failed migrating global dashboard preferences',
+        e,
+        stack,
+      );
     }
   }
 
@@ -270,22 +274,34 @@ class AppState extends ChangeNotifier {
   // Interface-specific throughput getters
   List<double> getRxHistoryForInterface(String interface) {
     final deviceName = _getDeviceNameForInterface(interface);
-    return _throughputService?.getRxHistoryForInterface(deviceName ?? interface) ?? [];
+    return _throughputService?.getRxHistoryForInterface(
+          deviceName ?? interface,
+        ) ??
+        [];
   }
 
   List<double> getTxHistoryForInterface(String interface) {
     final deviceName = _getDeviceNameForInterface(interface);
-    return _throughputService?.getTxHistoryForInterface(deviceName ?? interface) ?? [];
+    return _throughputService?.getTxHistoryForInterface(
+          deviceName ?? interface,
+        ) ??
+        [];
   }
 
   double getCurrentRxRateForInterface(String interface) {
     final deviceName = _getDeviceNameForInterface(interface);
-    return _throughputService?.getCurrentRxRateForInterface(deviceName ?? interface) ?? 0.0;
+    return _throughputService?.getCurrentRxRateForInterface(
+          deviceName ?? interface,
+        ) ??
+        0.0;
   }
 
   double getCurrentTxRateForInterface(String interface) {
     final deviceName = _getDeviceNameForInterface(interface);
-    return _throughputService?.getCurrentTxRateForInterface(deviceName ?? interface) ?? 0.0;
+    return _throughputService?.getCurrentTxRateForInterface(
+          deviceName ?? interface,
+        ) ??
+        0.0;
   }
 
   Future<void> loadRouters() async {
@@ -334,7 +350,9 @@ class AppState extends ChangeNotifier {
     _cancelThroughputTimer();
 
     // Determine a safe context before any awaits
-    final safeContext = context?.mounted == true ? context : null; // ignore: use_build_context_synchronously
+    final safeContext = context?.mounted == true
+        ? context
+        : null; // ignore: use_build_context_synchronously
 
     // Load router-scoped dashboard preferences immediately on selection
     await loadDashboardPreferences();
@@ -490,16 +508,19 @@ class AppState extends ChangeNotifier {
             'eth0',
             'wlan0',
             'br-lan',
+            'eth0.1',
           }; // Mock all devices
 
-        // Check if we should track specific interface
-        final prefs = _dashboardPreferences;
-        String? specificInterface;
-        if (!prefs.showAllThroughput &&
-            prefs.primaryThroughputInterface != null) {
-          // Map interface name to actual device name
-          specificInterface = _getDeviceNameForInterface(prefs.primaryThroughputInterface!);
-        }
+          // Check if we should track specific interface
+          final prefs = _dashboardPreferences;
+          String? specificInterface;
+          if (!prefs.showAllThroughput &&
+              prefs.primaryThroughputInterface != null) {
+            // Map interface name to actual device name
+            specificInterface = _getDeviceNameForInterface(
+              prefs.primaryThroughputInterface!,
+            );
+          }
 
           _throughputService!.updateThroughput(
             networkData,
@@ -656,8 +677,10 @@ class AppState extends ChangeNotifier {
       Map<String, dynamic>? wirelessData;
       final wirelessRaw = await wirelessFuture;
       if (wirelessRaw != null) {
-        final parsedWireless =
-            getOptionalData(wirelessRaw, 'luci-rpc.getWirelessDevices');
+        final parsedWireless = getOptionalData(
+          wirelessRaw,
+          'luci-rpc.getWirelessDevices',
+        );
         if (parsedWireless is Map<String, dynamic>) {
           wirelessData = parsedWireless;
         }
@@ -729,14 +752,16 @@ class AppState extends ChangeNotifier {
       }
 
       // Update throughput data using the service
-        // Check if we should track specific interface
-        final prefs = _dashboardPreferences;
-        String? specificInterface;
-        if (!prefs.showAllThroughput &&
-            prefs.primaryThroughputInterface != null) {
-          // Map interface name to actual device name
-          specificInterface = _getDeviceNameForInterface(prefs.primaryThroughputInterface!);
-        }
+      // Check if we should track specific interface
+      final prefs = _dashboardPreferences;
+      String? specificInterface;
+      if (!prefs.showAllThroughput &&
+          prefs.primaryThroughputInterface != null) {
+        // Map interface name to actual device name
+        specificInterface = _getDeviceNameForInterface(
+          prefs.primaryThroughputInterface!,
+        );
+      }
 
       _throughputService?.updateThroughput(
         networkData,
@@ -847,9 +872,10 @@ class AppState extends ChangeNotifier {
       final match = RegExp(r'\(([^)]+)\)').firstMatch(interfaceName);
       return match?.group(1);
     }
-    
+
     // Map interface names to their actual device names from interface dump
-    final interfaceDump = _dashboardData?['interfaceDump'] as Map<String, dynamic>?;
+    final interfaceDump =
+        _dashboardData?['interfaceDump'] as Map<String, dynamic>?;
     if (interfaceDump != null && interfaceDump['interface'] is List) {
       for (final interface in interfaceDump['interface']) {
         if (interface is Map<String, dynamic>) {
@@ -861,7 +887,7 @@ class AppState extends ChangeNotifier {
         }
       }
     }
-    
+
     // If not found in interface dump, check if it's already a device name
     // (e.g., eth0, br-lan, wlan0)
     return interfaceName;
@@ -1153,7 +1179,8 @@ class AppState extends ChangeNotifier {
         // print('[Ping] Response from $endpoint: ${response.statusCode}');
 
         // Accept various status codes as "alive"
-        final isAlive = response.statusCode != null &&
+        final isAlive =
+            response.statusCode != null &&
             response.statusCode! >= 200 &&
             response.statusCode! < 500;
 
@@ -1319,6 +1346,7 @@ class AppState extends ChangeNotifier {
     try {
       // Build a union of wireless MACs across all routers
       final wirelessMacs = await fetchAllAssociatedWirelessMacsAggregated();
+      print("SHAHRUKH $wirelessMacs");
       final normalizedWireless = wirelessMacs
           .map((m) => m.toUpperCase().replaceAll('-', ':'))
           .toSet();
@@ -1327,44 +1355,55 @@ class AppState extends ChangeNotifier {
       final leases = await fetchAggregatedDhcpLeases();
 
       // Convert to Client models with connection type
-      final clients = <String, Client>{}; // key by normalized MAC
-      for (final lease in leases) {
-        final client = Client.fromLease(lease);
-        final macNorm = client.macAddress.toUpperCase().replaceAll('-', ':');
-        final isWireless = normalizedWireless.contains(macNorm);
-        final enriched = client.copyWith(
-          connectionType:
-              isWireless ? ConnectionType.wireless : ConnectionType.wired,
-        );
-        // Prefer entries that have more info (hostname length as heuristic)
-        if (!clients.containsKey(macNorm) ||
-            (enriched.hostname.isNotEmpty &&
-                enriched.hostname.length >
-                    (clients[macNorm]?.hostname.length ?? 0))) {
-          clients[macNorm] = enriched;
-        }
-      }
-
-      // Sort: wireless > wired > unknown, then by hostname
-      final list = clients.values.toList();
-      list.sort((a, b) {
-        int typeOrder(ConnectionType t) {
-          switch (t) {
-            case ConnectionType.wireless:
-              return 0;
-            case ConnectionType.wired:
-              return 1;
-            default:
-              return 2;
+      /*
+        final clients = <String, Client>{}; // key by normalized MAC
+        for (final lease in leases) {
+          final client = Client.fromLease(lease);
+          final macNorm = client.macAddress.toUpperCase().replaceAll('-', ':');
+          final isWireless = normalizedWireless.contains(macNorm);
+          final enriched = client.copyWith(
+            connectionType:
+                isWireless ? ConnectionType.wireless : ConnectionType.wired,
+          );
+          // Prefer entries that have more info (hostname length as heuristic)
+          if (!clients.containsKey(macNorm) ||
+              (enriched.hostname.isNotEmpty &&
+                  enriched.hostname.length >
+                      (clients[macNorm]?.hostname.length ?? 0))) {
+            clients[macNorm] = enriched;
           }
-        }
+        }*/
+      final list = normalizedWireless.toList();
+      // Sort: wireless > wired > unknown, then by hostname
+      //final list = clients.values.toList();
+      /*
+        list.sort((a, b) {
+          int typeOrder(ConnectionType t) {
+            switch (t) {
+              case ConnectionType.wireless:
+                return 0;
+              case ConnectionType.wired:
+                return 1;
+              default:
+                return 2;
+            }
+          }*/
 
-        final cmpType =
-            typeOrder(a.connectionType).compareTo(typeOrder(b.connectionType));
-        if (cmpType != 0) return cmpType;
-        return a.hostname.toLowerCase().compareTo(b.hostname.toLowerCase());
-      });
-      return list;
+      /*final cmpType =
+              typeOrder(a.connectionType).compareTo(typeOrder(b.connectionType));
+          if (cmpType != 0) return cmpType;
+          return a.hostname.toLowerCase().compareTo(b.hostname.toLowerCase());
+        });*/
+      return list
+          .map(
+            (mac) => Client(
+              hostname: 'Unknown Device', // Placeholder
+              macAddress: mac,
+              ipAddress: '', // Placeholder
+              connectionType: ConnectionType.wireless,
+            ),
+          )
+          .toList();
     } catch (e, stack) {
       Logger.exception('Failed to aggregate clients', e, stack);
       return [];
@@ -1397,25 +1436,30 @@ class AppState extends ChangeNotifier {
           final c = Client.fromLease(l);
           final isWireless = macs.contains(c.macAddress.toLowerCase());
           return c.copyWith(
-            connectionType:
-                isWireless ? ConnectionType.wireless : ConnectionType.wired,
+            connectionType: isWireless
+                ? ConnectionType.wireless
+                : ConnectionType.wired,
           );
         }).toList();
       }
 
-      if (_routerService?.selectedRouter == null || _authService?.sysauth == null) {
+      if (_routerService?.selectedRouter == null ||
+          _authService?.sysauth == null) {
         return [];
       }
       final router = _routerService!.selectedRouter!;
 
       // Get wireless MACs for this router
-      final stationsMap = await _apiService!.fetchAllAssociatedWirelessMacsWithContext(
-        ipAddress: router.ipAddress,
-        sysauth: _authService!.sysauth!,
-        useHttps: router.useHttps,
-      );
+      final stationsMap = await _apiService!
+          .fetchAllAssociatedWirelessMacsWithContext(
+            ipAddress: router.ipAddress,
+            sysauth: _authService!.sysauth!,
+            useHttps: router.useHttps,
+          );
       final wireless = <String>{};
-      stationsMap.forEach((_, s) => wireless.addAll(s.map((m) => m.toLowerCase())));
+      stationsMap.forEach(
+        (_, s) => wireless.addAll(s.map((m) => m.toLowerCase())),
+      );
 
       // Get DHCP leases for this router
       final callRes = await _apiService!.call(
@@ -1439,7 +1483,9 @@ class AppState extends ChangeNotifier {
         final c = Client.fromLease(l);
         final isWireless = wireless.contains(c.macAddress.toLowerCase());
         return c.copyWith(
-          connectionType: isWireless ? ConnectionType.wireless : ConnectionType.wired,
+          connectionType: isWireless
+              ? ConnectionType.wireless
+              : ConnectionType.wired,
         );
       }).toList();
 
@@ -1456,8 +1502,9 @@ class AppState extends ChangeNotifier {
           }
         }
 
-        final cmpType =
-            typeOrder(a.connectionType).compareTo(typeOrder(b.connectionType));
+        final cmpType = typeOrder(
+          a.connectionType,
+        ).compareTo(typeOrder(b.connectionType));
         if (cmpType != 0) return cmpType;
         return a.hostname.toLowerCase().compareTo(b.hostname.toLowerCase());
       });
@@ -1494,11 +1541,12 @@ class AppState extends ChangeNotifier {
               r.useHttps,
             );
             if (res.token == null) return <String>{};
-            final map = await _apiService!.fetchAllAssociatedWirelessMacsWithContext(
-              ipAddress: r.ipAddress,
-              sysauth: res.token!,
-              useHttps: res.actualUseHttps,
-            );
+            final map = await _apiService!
+                .fetchAllAssociatedWirelessMacsWithContext(
+                  ipAddress: r.ipAddress,
+                  sysauth: res.token!,
+                  useHttps: res.actualUseHttps,
+                );
             final set = <String>{};
             map.forEach((_, stations) {
               set.addAll(stations.map((m) => m.toLowerCase()));
@@ -1524,7 +1572,11 @@ class AppState extends ChangeNotifier {
     try {
       if (_reviewerModeEnabled) {
         // Use mock data
-        final result = await _apiService!.callSimple('luci-rpc', 'getDHCPLeases', {});
+        final result = await _apiService!.callSimple(
+          'luci-rpc',
+          'getDHCPLeases',
+          {},
+        );
         if (result is List && result.length > 1 && result[0] == 0) {
           final data = result[1] as Map<String, dynamic>;
           final leases = (data['dhcp_leases'] as List<dynamic>? ?? [])
